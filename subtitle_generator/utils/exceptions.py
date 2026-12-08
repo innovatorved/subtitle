@@ -107,19 +107,6 @@ class ValidationError(SubtitleError):
     pass
 
 
-class ConfigurationError(SubtitleError):
-    """
-    Raised when configuration loading or parsing fails.
-
-    This can occur due to:
-    - Missing configuration file
-    - Invalid YAML syntax
-    - Missing required configuration values
-    - Invalid configuration values
-    """
-    pass
-
-
 class DownloadError(SubtitleError):
     """
     Raised when file download fails.
@@ -129,19 +116,6 @@ class DownloadError(SubtitleError):
     - Invalid URL
     - Server errors
     - Timeout
-    """
-    pass
-
-
-class BatchProcessingError(SubtitleError):
-    """
-    Raised when batch processing fails.
-
-    This can occur due to:
-    - Invalid input directory
-    - No video files found
-    - All files failed processing
-    - State file corruption
     """
     pass
 

@@ -149,14 +149,17 @@ def download_file(
             target_dir = output_dir or "."
             os.makedirs(target_dir, exist_ok=True)
             output_path = os.path.join(target_dir, f"{uuid.uuid4()}.mp4")
-        return download_with_gdown(url, output_path)
+        return download_with_gdown(url, output_path, show_progress=show_progress)
 
     if is_yt_dlp_url(url):
         return download_with_yt_dlp(url, output_dir=output_dir)
 
     part_path: Optional[str] = None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "subtitle-generator/4.0"})
+        from .. import __version__
+        from .validators import MEDIA_EXTENSIONS
+
+        req = urllib.request.Request(url, headers={"User-Agent": f"subtitle-generator/{__version__}"})
         with urllib.request.urlopen(req, timeout=timeout) as response:
             total_size = int(response.headers.get("Content-Length", 0) or 0)
             content_type = response.headers.get("Content-Type", "").split(";")[0].strip()
@@ -171,12 +174,7 @@ def download_file(
                     filename = str(uuid.uuid4())
 
                 _, ext = os.path.splitext(filename)
-                if not ext or ext.lower() not in {
-                    ".mp4", ".mkv", ".avi", ".mov", ".webm",
-                    ".flv", ".wmv", ".mpeg", ".mpg", ".m4v",
-                    ".mp3", ".wav", ".ogg", ".flac", ".aac",
-                    ".m4a", ".wma",
-                }:
+                if not ext or ext.lstrip(".").lower() not in MEDIA_EXTENSIONS:
                     if content_type in CONTENT_TYPE_MAP:
                         filename = filename + CONTENT_TYPE_MAP[content_type]
                     else:
@@ -241,7 +239,7 @@ def download_file(
         raise DownloadError(f"Failed to download {url}: {e}", details={"url": url}, cause=e)
 
 
-def download_with_gdown(url: str, output_path: str) -> str:
+def download_with_gdown(url: str, output_path: str, show_progress: bool = True) -> str:
     """Download a file from Google Drive using optional `gdown`."""
     try:
         import gdown  # type: ignore
@@ -253,7 +251,7 @@ def download_with_gdown(url: str, output_path: str) -> str:
             cause=e,
         )
     try:
-        result = gdown.download(url, output_path, quiet=False, fuzzy=True)
+        result = gdown.download(url, output_path, quiet=not show_progress, fuzzy=True)
         if not result:
             raise DownloadError(f"gdown failed to download {url}", details={"url": url})
         logger.info("Downloaded from Google Drive: %s", result)
@@ -267,14 +265,3 @@ def download_with_gdown(url: str, output_path: str) -> str:
             details={"url": url},
             cause=e,
         )
-
-
-def get_url_filename(url: str, default: str = "download") -> str:
-    """Extract filename from a URL."""
-    try:
-        parsed = urllib.parse.urlparse(url)
-        path = urllib.parse.unquote(parsed.path)
-        filename = os.path.basename(path)
-        return filename if filename else default
-    except Exception:
-        return default

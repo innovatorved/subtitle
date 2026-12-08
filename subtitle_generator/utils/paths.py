@@ -16,7 +16,7 @@ ENV_MODELS_DIR = "SUBTITLE_MODELS_DIR"
 ENV_DATA_DIR = "SUBTITLE_DATA_DIR"
 ENV_CONFIG_PATH = "SUBTITLE_CONFIG_PATH"
 
-_WHISPER_BINARY_NAMES = ("whisper-cli", "whisper-cpp", "main")
+_WHISPER_BINARY_NAMES = ("whisper-cli", "whisper-cpp")
 
 
 def _is_executable_file(path: str) -> bool:

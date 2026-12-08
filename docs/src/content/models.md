@@ -20,8 +20,6 @@ Models are downloaded automatically from Hugging Face (`ggerganov/whisper.cpp`) 
 For English-only videos, the `.en` variants (`tiny.en`, `base.en`, `small.en`, `medium.en`) are noticeably more accurate than their multilingual counterparts at the same size.
 </Aside>
 
----
-
 ## Quantized & Specialized Variants
 
 Quantized models (`-q5_0`, `-q5_1`, `-q8_0`) reduce disk size and memory usage by 30–60% with minimal quality loss — ideal for laptops and parallel batch workers.
@@ -35,8 +33,6 @@ Quantized models (`-q5_0`, `-q5_1`, `-q8_0`) reduce disk size and memory usage b
 | Large v1/v2 | `large-v1`, `large-v2`, `large-v2-q5_0`, `large-v2-q8_0` |
 | Large v3 | `large-v3`, `large-v3-q5_0`, `large` *(alias)*, `large-q5_0` *(alias)* |
 | Large v3 Turbo | `large-v3-turbo`, `large-v3-turbo-q5_0`, `large-v3-turbo-q8_0`, `turbo` *(alias)* |
-
----
 
 ## Managing Models
 

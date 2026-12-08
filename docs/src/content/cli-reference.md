@@ -1,6 +1,6 @@
 ---
 title: CLI Reference
-description: Complete command-line reference for subtitle v4.0.0 — transcribe, doctor, lint, shift, translate, watch, batch, convert, config, and setup-whisper.
+description: Complete command-line reference for subtitle v4.1.2 — transcribe, doctor, lint, shift, translate, watch, batch, convert, config, and setup-whisper.
 ---
 
 ## Commands Overview
@@ -19,8 +19,6 @@ description: Complete command-line reference for subtitle v4.0.0 — transcribe,
 | `subtitle config --init` | Create/inspect `~/.config/subtitle-generator/config.toml` |
 | `subtitle models --list` | List and pre-download GGML models |
 | `subtitle formats` | Display supported subtitle output formats |
-
----
 
 ## Transcribe (`subtitle <media>`)
 
@@ -52,8 +50,6 @@ subtitle video.mp4 [OPTIONS]
 | `--no-gpu` | | `False` | Force CPU execution |
 | `--output-dir DIR` | `-o` | CWD | Directory for output files |
 
----
-
 ## Quality Control (`subtitle lint`) & Timing (`subtitle shift`)
 
 ```bash
@@ -66,20 +62,17 @@ subtitle shift episode.srt --offset 500 -o synced.srt
 subtitle shift episode.srt --offset -250
 ```
 
----
-
 ## Translate (`subtitle translate`) & Watch (`subtitle watch`)
 
 ```bash
-# Translate an existing subtitle file into Spanish (auto picks OpenAI/Groq or offline Argos)
+# Translate a subtitle file to Spanish (OpenAI/Groq or offline Argos)
 subtitle translate video.srt --to es
 subtitle translate video.srt --to fr --provider argos -o video.fr.srt
 
 # Auto-subtitle new files dropped into ./incoming
-subtitle watch ./incoming -o ./subs --model turbo --format srt --preset netflix --recursive
+subtitle watch ./incoming -o ./subs \
+  --model turbo --format srt --preset netflix --recursive
 ```
-
----
 
 ## Setup Whisper (`subtitle setup-whisper`)
 

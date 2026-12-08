@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel>=0.42.0"]
+requires = ["setuptools>=77.0.3", "wheel>=0.42.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "subtitle-generator"
-version = "4.1.1"
+version = "4.1.2"
 description = "Industry-standard, cross-platform AI subtitle generation, styling, QC, and embedding toolkit."
 readme = "PYPI_README.md"
 license = "MIT"

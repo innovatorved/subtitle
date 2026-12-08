@@ -12,8 +12,6 @@ subtitle doctor
 subtitle doctor --json
 ```
 
----
-
 ## "Could not find the whisper-cli binary"
 
 Run the one-time installer:
@@ -29,8 +27,6 @@ subtitle setup-whisper
 subtitle setup-whisper --from-source --gpu cuda
 ```
 
----
-
 ## "FFmpeg binary not found on PATH"
 
 Install `ffmpeg` via your OS package manager (`brew install ffmpeg`, `sudo apt-get install ffmpeg`, `winget install Gyan.FFmpeg`) **or** install the bundled static fallback:
@@ -39,16 +35,12 @@ Install `ffmpeg` via your OS package manager (`brew install ffmpeg`, `sudo apt-g
 pip install 'subtitle-generator[ffmpeg]'
 ```
 
----
-
 ## Silence Hallucinations or Slow Transcription
 
-- **Silero VAD is ON by default** in v4.0 (`ggml-silero-v5.1.2.bin`, ~864 KB auto-downloaded), which eliminates silence hallucinations and speeds up transcription 2–3×. Pass `--no-vad` to disable it.
+- **Silero VAD is ON by default** (`ggml-silero-v6.2.0.bin`, ~864 KB auto-downloaded), which eliminates silence hallucinations and speeds up transcription 2–3×. Pass `--no-vad` to disable it.
 - Use `--scrub` or `--preset netflix` to strip any remaining Whisper repetition loops.
 - For fast high-accuracy local runs, use `--model large-v3-turbo-q5_0` or `--model turbo`.
 - For ultra-fast cloud transcription on low-spec hardware, install `pip install 'subtitle-generator[cloud]'` and run `--backend groq`.
-
----
 
 ## Still Stuck?
 

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -12,6 +13,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = path.resolve(__dirname, "src/content");
 const SITE_URL = process.env.SITE_URL ?? "https://subtitle.vedgupta.in";
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.resolve(__dirname, "package.json"), "utf-8")).version;
 
 function subtitleDocsPlugin() {
   return {
@@ -42,8 +44,9 @@ function subtitleDocsPlugin() {
           if (!entry) return next();
 
           const rawHtml = renderDocPage(entry, allDocs, {
-            css: [],
-            js: ["/src/main.js"]
+            css: ["/src/styles/global.css"],
+            js: ["/src/main.js"],
+            version: PKG_VERSION
           });
           const html = await server.transformIndexHtml(rawUrl, rawHtml);
           res.statusCode = 200;
@@ -74,7 +77,7 @@ function subtitleDocsPlugin() {
         this.emitFile({
           type: "asset",
           fileName,
-          source: renderDocPage(entry, allDocs, { css, js })
+          source: renderDocPage(entry, allDocs, { css, js, version: PKG_VERSION })
         });
       }
 

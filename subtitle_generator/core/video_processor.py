@@ -10,8 +10,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -136,8 +138,6 @@ class VideoProcessor:
                 raise RuntimeError(err or f"FFmpeg exited with code {completed.returncode}")
             return
 
-        import threading
-
         proc = subprocess.Popen(
             cmd,
             cwd=cwd,
@@ -196,12 +196,20 @@ class VideoProcessor:
                     except OSError:
                         pass
 
+    _ISO_639_1_TO_2 = {
+        "en": "eng", "es": "spa", "fr": "fra", "de": "deu", "it": "ita",
+        "pt": "por", "ru": "rus", "ja": "jpn", "ko": "kor", "zh": "zho",
+        "ar": "ara", "hi": "hin", "nl": "nld", "pl": "pol", "tr": "tur",
+        "vi": "vie", "th": "tha", "id": "ind", "uk": "ukr", "sv": "swe",
+    }
+
     def merge_subtitles(
         self,
         video_path: str,
         subtitle_path: str,
         output_path: str,
         subtitle_codec: Optional[str] = None,
+        language: Optional[str] = None,
     ) -> bool:
         """Mux a soft subtitle track into a copy of the video (stream-copy, instant)."""
         if not file_exists(video_path):
@@ -213,31 +221,34 @@ class VideoProcessor:
             ext = get_file_extension(output_path)
             subtitle_codec = self._CONTAINER_SUBTITLE_CODECS.get(ext, "mov_text")
 
+        lang = (language or "").strip().lower()
+        lang3: Optional[str] = None
+        if lang and lang != "auto":
+            if len(lang) == 2:
+                lang3 = self._ISO_639_1_TO_2.get(lang)
+            elif len(lang) == 3 and lang.isalpha():
+                lang3 = lang
+
         try:
             logger.info("Merging subtitles: %s + %s", video_path, subtitle_path)
-            self._run_ffmpeg(
-                [
-                    "-i", video_path,
-                    "-i", subtitle_path,
-                    "-map", "0",
-                    "-map", "1",
-                    "-c:v", "copy",
-                    "-c:a", "copy",
-                    "-c:s", subtitle_codec,
-                    output_path,
-                ]
-            )
+            args = [
+                "-i", video_path,
+                "-i", subtitle_path,
+                "-map", "0",
+                "-map", "1",
+                "-c:v", "copy",
+                "-c:a", "copy",
+                "-c:s", subtitle_codec,
+                "-disposition:s:0", "default",
+            ]
+            if lang3:
+                args.extend(["-metadata:s:s:0", f"language={lang3}"])
+            args.append(output_path)
+            self._run_ffmpeg(args)
             logger.info("Successfully created: %s", output_path)
             return True
         except Exception as e:
             logger.error("Failed to merge subtitles: %s", e)
-            return False
-
-    def _has_audio_stream(self, video_path: str) -> bool:
-        try:
-            info = self.get_video_info(video_path)
-            return "audio_codec" in info
-        except Exception:
             return False
 
     def burn_subtitles(
@@ -260,8 +271,6 @@ class VideoProcessor:
 
         temp_sub_path: Optional[str] = None
         try:
-            import shutil
-
             logger.info("Burning subtitles into video: %s", video_path)
             abs_video_path = os.path.abspath(video_path)
             abs_output_path = os.path.abspath(output_path)
@@ -307,7 +316,7 @@ class VideoProcessor:
                 vf_expr = f"subtitles={sub_basename}:force_style='{','.join(style_parts)}'"
 
             duration = 0.0
-            has_audio = False
+            has_audio = True
             try:
                 info = self.get_video_info(abs_video_path)
                 duration = float(info.get("duration", 0.0) or 0.0)
@@ -322,7 +331,8 @@ class VideoProcessor:
                 args.append(abs_output_path)
                 return args
 
-            hw_enc = self._detect_hw_encoder(self._ffmpeg()) if use_hw_encoder else None
+            ffmpeg_bin = self._ffmpeg()
+            hw_enc = self._detect_hw_encoder(ffmpeg_bin) if use_hw_encoder else None
             if hw_enc:
                 try:
                     self._run_ffmpeg(
@@ -335,6 +345,7 @@ class VideoProcessor:
                     return True
                 except Exception as hw_err:
                     logger.warning("Hardware encoder %s failed (%s); falling back to libx264", hw_enc, hw_err)
+                    self._hw_encoder_cache[ffmpeg_bin] = None
 
             self._run_ffmpeg(
                 _build_args(["-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p"]),
@@ -361,6 +372,7 @@ class VideoProcessor:
         output_path: Optional[str] = None,
         audio_format: str = "wav",
         sample_rate: int = 16000,
+        bitrate: Optional[str] = None,
     ) -> str:
         """Extract 16 kHz mono audio from a video/audio file using FFmpeg."""
         if not file_exists(video_path):
@@ -380,6 +392,8 @@ class VideoProcessor:
             ]
             if audio_format == "wav":
                 args.extend(["-c:a", "pcm_s16le"])
+            elif bitrate:
+                args.extend(["-b:a", bitrate])
             args.append(output_path)
 
             self._run_ffmpeg(args)

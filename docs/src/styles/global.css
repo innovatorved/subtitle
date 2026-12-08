@@ -21,6 +21,14 @@
 :root {
   color-scheme: light dark;
 
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   --ds-font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ds-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -173,39 +181,7 @@
   }
 }
 
-/* ── HTTP Method Badges ─────────────────────────────────────────────────── */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  padding: 2px 7px;
-  font-family: var(--ds-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-
-.badge-post {
-  background: var(--ds-warning-bg);
-  color: var(--ds-warning);
-  border: 1px solid var(--ds-warning-border);
-}
-
-.badge-get {
-  background: var(--ds-success-bg);
-  color: var(--ds-success);
-  border: 1px solid var(--ds-success-border);
-}
-
-.badge-ws {
-  background: var(--ds-info-bg);
-  color: var(--ds-info);
-  border: 1px solid var(--ds-info-border);
-}
-
+@layer components {
 /* ── Prose Reading Ergonomics (68ch, 15px Geist, 1.68 LH) ───────────────── */
 .ds-prose {
   color: var(--ds-ink-prose);
@@ -235,9 +211,13 @@
   line-height: 1.32;
   letter-spacing: -0.022em;
   margin-top: 2.5rem;
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--ds-divider);
+}
+
+.ds-prose > h2:first-child {
+  margin-top: 0;
 }
 
 .ds-prose h3 {
@@ -255,7 +235,7 @@
 }
 
 .ds-prose p {
-  margin: 0.9rem 0;
+  margin: 0.85rem 0;
   color: var(--ds-ink-prose);
 }
 
@@ -276,18 +256,48 @@
   font-weight: 600;
 }
 
-.ds-prose ul,
+.ds-prose ul {
+  list-style-type: disc;
+  margin: 0.9rem 0;
+  padding-left: 1.4rem;
+}
+
 .ds-prose ol {
+  list-style-type: decimal;
   margin: 0.9rem 0;
   padding-left: 1.4rem;
 }
 
 .ds-prose li {
-  margin: 0.35rem 0;
+  margin: 0.4rem 0;
+  padding-left: 0.2rem;
 }
 
 .ds-prose li::marker {
   color: var(--ds-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-steps > ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.ds-steps > ol > li {
+  margin: 1.15rem 0;
+}
+
+.ds-steps > ol > li:first-child {
+  margin-top: 0;
+}
+
+.ds-steps > ol > li:last-child {
+  margin-bottom: 0;
+}
+
+.ds-steps > ol > li::marker {
+  color: var(--ds-ink);
+  font-weight: 600;
 }
 
 .ds-prose hr {
@@ -320,13 +330,14 @@
   border: 1px solid var(--ds-inline-code-border);
   color: var(--ds-ink);
   border-radius: 5px;
-  padding: 0.12em 0.38em;
+  padding: 0.1em 0.36em;
+  overflow-wrap: anywhere;
 }
 
 /* Code blocks with copy button wrapper */
 .ds-code-wrap {
   position: relative;
-  margin: 1.25rem 0;
+  margin: 1.15rem 0;
 }
 
 .ds-prose pre {
@@ -335,7 +346,7 @@
   color: var(--ds-code-ink);
   border: 1px solid var(--ds-code-border);
   border-radius: 10px;
-  padding: 1rem 1.15rem;
+  padding: 0.95rem 1.15rem;
   overflow-x: auto;
   font-size: 0.8125rem;
   line-height: 1.62;
@@ -348,6 +359,7 @@
   padding: 0;
   color: inherit;
   font-family: var(--ds-font-mono);
+  overflow-wrap: normal;
 }
 
 .ds-copy-btn {
@@ -371,6 +383,12 @@
   transition: opacity var(--ds-dur-fast) ease, background-color var(--ds-dur-fast) ease, color var(--ds-dur-fast) ease;
 }
 
+@media (hover: none) {
+  .ds-copy-btn {
+    opacity: 0.85;
+  }
+}
+
 .ds-code-wrap:hover .ds-copy-btn,
 .ds-copy-btn:focus-visible,
 .ds-copy-btn[data-copied="true"] {
@@ -383,17 +401,19 @@
 }
 
 /* Tables */
-.ds-prose table {
-  display: block;
+.ds-table-wrap {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  margin: 1.5rem 0;
-  border-collapse: separate;
-  border-spacing: 0;
+  margin: 1.35rem 0;
   background: var(--ds-surface);
   border: 1px solid var(--ds-border);
   border-radius: 10px;
+}
+
+.ds-prose table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
 }
@@ -417,6 +437,11 @@
   color: var(--ds-ink-prose);
   border-bottom: 1px solid var(--ds-divider);
   vertical-align: top;
+}
+
+.ds-prose td code {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .ds-prose tbody tr:last-child td {
@@ -457,4 +482,5 @@
 .search-result-item:hover,
 .search-result-item.is-active {
   background: var(--ds-surface-hover);
+}
 }

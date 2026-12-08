@@ -25,6 +25,7 @@ class FasterWhisperTranscriber(TranscriberStrategy):
         vad: bool = True,
         word_timestamps: bool = False,
         beam_size: int = 5,
+        cpu_threads: int = 0,
     ):
         try:
             import faster_whisper  # type: ignore  # noqa: F401
@@ -39,6 +40,8 @@ class FasterWhisperTranscriber(TranscriberStrategy):
         self.vad = vad
         self.word_timestamps = word_timestamps
         self.beam_size = beam_size
+        self.cpu_threads = cpu_threads
+        self._model_cache: dict[tuple[str, str, str, int], Any] = {}
 
     def get_supported_formats(self) -> list[str]:
         return ["vtt", "srt", "ass", "ttml", "txt", "json", "lrc", "csv"]
@@ -71,18 +74,30 @@ class FasterWhisperTranscriber(TranscriberStrategy):
             progress_callback("transcribing", 0.0)
 
         try:
-            model = WhisperModel(
-                model_name,
-                device=self.device,
-                compute_type=self.compute_type,
-            )
+            cache_key = (model_name, self.device, self.compute_type, self.cpu_threads)
+            model = self._model_cache.get(cache_key)
+            if model is None:
+                model_kwargs: dict[str, Any] = {
+                    "device": self.device,
+                    "compute_type": self.compute_type,
+                }
+                if self.cpu_threads > 0:
+                    model_kwargs["cpu_threads"] = self.cpu_threads
+                model = WhisperModel(model_name, **model_kwargs)
+                self._model_cache[cache_key] = model
+
+            vad_arg = kwargs.get("vad")
+            effective_vad = self.vad if vad_arg is None else bool(vad_arg)
+            wt_arg = kwargs.get("word_timestamps")
+            effective_wt = self.word_timestamps if wt_arg is None else bool(wt_arg)
+
             seg_iter, info = model.transcribe(
                 input_path,
                 language=None if language in {None, "", "auto"} else language,
                 task="translate" if translate else "transcribe",
                 initial_prompt=prompt,
-                vad_filter=kwargs.get("vad", self.vad),
-                word_timestamps=kwargs.get("word_timestamps", self.word_timestamps),
+                vad_filter=effective_vad,
+                word_timestamps=effective_wt,
                 beam_size=self.beam_size,
             )
 
@@ -200,14 +215,20 @@ class CloudTranscriber(TranscriberStrategy):
 
         try:
             upload_path = input_path
-            # Compress large files (>24 MB) to mono 64kbps MP3 for API size limits
-            if os.path.getsize(input_path) > 24 * 1024 * 1024:
+            ext = os.path.splitext(input_path)[1].lstrip(".").lower()
+            supported_cloud_exts = {"flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "wav", "webm"}
+            # Extract compact 64kbps mono MP3 when file exceeds 24 MB or uses an unsupported container
+            if os.path.getsize(input_path) > 24 * 1024 * 1024 or ext not in supported_cloud_exts:
                 from .video_processor import VideoProcessor
 
                 fd, temp_mp3 = tempfile.mkstemp(prefix="sg_cloud_", suffix=".mp3", dir=output_dir)
                 os.close(fd)
                 VideoProcessor(overwrite_output=True).extract_audio(
-                    input_path, output_path=temp_mp3, audio_format="mp3", sample_rate=16000
+                    input_path,
+                    output_path=temp_mp3,
+                    audio_format="mp3",
+                    sample_rate=16000,
+                    bitrate="64k",
                 )
                 upload_path = temp_mp3
 
@@ -218,12 +239,14 @@ class CloudTranscriber(TranscriberStrategy):
 
             with open(upload_path, "rb") as audio_file:
                 if translate:
-                    resp = client.audio.translations.create(
-                        model=self.model,
-                        file=audio_file,
-                        response_format="verbose_json",
-                        prompt=prompt or "",
-                    )
+                    tr_kwargs: dict[str, Any] = {
+                        "model": self.model,
+                        "file": audio_file,
+                        "response_format": "verbose_json",
+                    }
+                    if prompt:
+                        tr_kwargs["prompt"] = prompt
+                    resp = client.audio.translations.create(**tr_kwargs)
                 else:
                     api_kwargs: dict[str, Any] = {
                         "model": self.model,
@@ -284,9 +307,11 @@ def create_transcriber(backend: str = "whisper.cpp", **kwargs: Any) -> Transcrib
         return WhisperCppTranscriber(**kwargs)
     if name in {"faster-whisper", "faster_whisper", "ctranslate2"}:
         return FasterWhisperTranscriber(
+            device="cpu" if kwargs.get("no_gpu") else kwargs.get("device") or "auto",
             vad=kwargs.get("vad", True),
             word_timestamps=kwargs.get("word_timestamps", False),
             beam_size=kwargs.get("beam_size") or 5,
+            cpu_threads=kwargs.get("threads") or 0,
         )
     if name in {"openai", "groq"}:
         return CloudTranscriber(provider=name, model=kwargs.get("cloud_model"))

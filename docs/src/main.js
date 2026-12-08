@@ -1,7 +1,21 @@
 import "./styles/global.css";
 
-const syncThemeIcons = () => {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+const THEME_KEY = "subtitle-docs-theme";
+const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+const applyTheme = () => {
+  let stored = null;
+  try {
+    stored = localStorage.getItem(THEME_KEY);
+  } catch {}
+  const resolved = stored === "dark" || stored === "light"
+    ? stored
+    : (systemDarkQuery.matches ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", resolved);
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.setAttribute("content", stored === "dark" || stored === "light" ? stored : "light dark");
+
+  const isDark = resolved === "dark";
   const sun = document.getElementById("theme-icon-sun");
   const moon = document.getElementById("theme-icon-moon");
   if (sun) sun.classList.toggle("hidden", !isDark);
@@ -9,20 +23,28 @@ const syncThemeIcons = () => {
 };
 
 const initTheme = () => {
-  const stored = localStorage.getItem("subtitle-docs-theme");
-  if (stored === "dark" || stored === "light") {
-    document.documentElement.setAttribute("data-theme", stored);
-  }
-  syncThemeIcons();
+  applyTheme();
+
+  systemDarkQuery.addEventListener("change", applyTheme);
+  window.addEventListener("storage", (event) => {
+    if (event.key === THEME_KEY) applyTheme();
+  });
 
   const btn = document.getElementById("theme-toggle-btn");
   if (btn && btn.dataset.ready !== "true") {
     btn.dataset.ready = "true";
     btn.addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("subtitle-docs-theme", next);
-      syncThemeIcons();
+      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = current === "dark" ? "light" : "dark";
+      const sys = systemDarkQuery.matches ? "dark" : "light";
+      try {
+        if (next === sys) {
+          localStorage.removeItem(THEME_KEY);
+        } else {
+          localStorage.setItem(THEME_KEY, next);
+        }
+      } catch {}
+      applyTheme();
     });
   }
 };

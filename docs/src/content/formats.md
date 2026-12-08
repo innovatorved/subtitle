@@ -18,8 +18,6 @@ Emit one or **multiple formats in a single transcription pass** (`--format srt,v
 | **LRC** | `lrc` | Synchronized lyrics format (`[mm:ss.xx]`) | Yes |
 | **Plain Text** | `txt` | Clean transcript without timestamps | Yes |
 
----
-
 ## What is Karaoke (`--style karaoke`)?
 
 Think of **Instagram Reels, TikTok, and YouTube Shorts** where bold captions appear on screen and **each word highlights in bright yellow at the exact millisecond the speaker says it**.
@@ -41,8 +39,6 @@ Available `--style` presets for `.ass` and `--burn`:
 | `karaoke` | Bold high-contrast yellow word-by-word highlight | TikTok, Reels, YouTube Shorts |
 | `cinema` | Subtle warm off-white lower-third styling | Documentaries, films |
 
----
-
 ## What is Netflix Lint (`--preset` & `subtitle lint`)?
 
 Streaming platforms and broadcasters enforce strict readability rules so viewers never experience eye strain or miss text before a cut:
@@ -56,8 +52,6 @@ Streaming platforms and broadcasters enforce strict readability rules so viewers
 
 - **`--preset netflix`** automatically reflows raw Whisper output to obey CPL, balances 2-line pyramids on natural punctuation/linguistic breaks, prevents overlaps, and scrubs silence hallucinations.
 - **`subtitle lint file.srt --standard netflix`** audits any subtitle file and reports every `MAX_CPL`, `MAX_LINES`, `MAX_CPS`, `MIN_DURATION`, `MAX_DURATION`, and `OVERLAP` issue (exiting with code `1` on errors for CI/QC pipelines).
-
----
 
 ## Soft Mux (`--merge`) vs Hard Burn (`--burn`)
 

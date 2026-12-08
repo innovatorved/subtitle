@@ -41,6 +41,7 @@ def _translate_with_llm(
     target_lang: str,
     provider: str = "openai",
     model: Optional[str] = None,
+    source_lang: str = "auto",
     batch_size: int = 40,
 ) -> list[str]:
     try:
@@ -68,8 +69,9 @@ def _translate_with_llm(
     translated: list[str] = []
     for i in range(0, len(texts), batch_size):
         chunk = texts[i : i + batch_size]
+        source_hint = f" from {source_lang}" if source_lang and source_lang != "auto" else ""
         prompt = (
-            f"Translate each subtitle string in this JSON array into {target_lang}. "
+            f"Translate each subtitle string in this JSON array{source_hint} into {target_lang}. "
             "Preserve line breaks (\\n), tone, and conciseness suitable for subtitles. "
             'Return ONLY a JSON object of the form {"translations": [...]} with the exact same number of items.'
         )
@@ -122,7 +124,13 @@ def translate_segments(
     if chosen == "argos":
         translated_texts = _translate_with_argos(texts, source_lang, target_lang)
     elif chosen in {"openai", "groq"}:
-        translated_texts = _translate_with_llm(texts, target_lang, provider=chosen, model=model)
+        translated_texts = _translate_with_llm(
+            texts,
+            target_lang,
+            provider=chosen,
+            model=model,
+            source_lang=source_lang,
+        )
     else:
         raise SubtitleError(f"Unknown translation provider: {provider}. Use auto, argos, openai, or groq.")
 
@@ -167,9 +175,11 @@ def translate_subtitle_file(
         base, dot_ext = os.path.splitext(input_path)
         output_path = f"{base}.{target_lang}{dot_ext}"
 
+    dst_ext = os.path.splitext(output_path)[1].lstrip(".").lower() or ext
+    dst_formatter = SubtitleFormatterFactory.create(dst_ext) if dst_ext != ext else formatter
     out_dir = os.path.dirname(os.path.abspath(output_path))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
-        f.write(formatter.format(translated))
+        f.write(dst_formatter.format(translated))
     return output_path

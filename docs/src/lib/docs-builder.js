@@ -98,19 +98,19 @@ function renderAside(type, innerHtml) {
       box: "border-[var(--ds-success-border)] bg-[var(--ds-success-bg)]",
       iconColor: "text-[var(--ds-success)]",
       label: "Tip",
-      icon: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M8 2a4 4 0 0 1 2.2 7.34c-.45.3-.7.78-.7 1.32V11h-3v-.34c0-.54-.25-1.02-.7-1.32A4 4 0 0 1 8 2Z" /><path d="M6.5 13h3" /></svg>`
+      icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M8 2a4 4 0 0 1 2.2 7.34c-.45.3-.7.78-.7 1.32V11h-3v-.34c0-.54-.25-1.02-.7-1.32A4 4 0 0 1 8 2Z" /><path d="M6.5 13h3" /></svg>`
     },
     note: {
       box: "border-[var(--ds-info-border)] bg-[var(--ds-info-bg)]",
       iconColor: "text-[var(--ds-info)]",
       label: "Note",
-      icon: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 7v4m0-6h.01" /></svg>`
+      icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 7v4m0-6h.01" /></svg>`
     },
     caution: {
       box: "border-[var(--ds-warning-border)] bg-[var(--ds-warning-bg)]",
       iconColor: "text-[var(--ds-warning)]",
       label: "Caution",
-      icon: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M8 2.2 14 13H2L8 2.2Z" /><path d="M8 6.5v3m0 2h.01" /></svg>`
+      icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M8 2.2 14 13H2L8 2.2Z" /><path d="M8 6.5v3m0 2h.01" /></svg>`
     }
   }[t];
 
@@ -178,27 +178,10 @@ function renderMarkdownWithComponents(source) {
       return stash(renderAside(type, innerHtml));
     });
 
-    // 5. <TabItem label="...">...</TabItem>
-    out = out.replace(/<TabItem\s+([^>]*?)>([\s\S]*?)<\/TabItem>/g, (_, attrStr, inner) => {
-      const { label = "" } = parseAttrs(attrStr);
-      const innerHtml = inlineMarked.parse(dedent(inner));
-      const html = `<section class="mb-4 last:mb-0">
-  <p class="m-0 mb-2 inline-block rounded border border-[var(--ds-border)] bg-[var(--ds-canvas-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ds-ink-muted)]">${escapeHtml(label)}</p>
-  <div class="[&_.ds-code-wrap]:my-0">${innerHtml}</div>
-</section>`;
-      return stash(html);
-    });
-
-    // 6. <Tabs>...</Tabs>
-    out = out.replace(/<Tabs>([\s\S]*?)<\/Tabs>/g, (_, inner) => {
-      const html = `<div class="my-5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] p-4">${inner.trim()}</div>`;
-      return stash(html);
-    });
-
-    // 7. <Steps>...</Steps>
+    // 5. <Steps>...</Steps>
     out = out.replace(/<Steps>([\s\S]*?)<\/Steps>/g, (_, inner) => {
       const innerHtml = pageMarked.parse(dedent(inner));
-      const html = `<div class="my-5 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-5 py-4 [&>ol]:m-0 [&>ol]:space-y-4">${innerHtml}</div>`;
+      const html = `<div class="ds-steps my-5">${innerHtml}</div>`;
       return stash(html);
     });
 
@@ -216,6 +199,12 @@ function renderMarkdownWithComponents(source) {
       return blocks[idx] ?? "";
     });
   } while (html !== prev);
+
+  // Wrap tables in an accessible scrollable region so tables fill 100% width cleanly
+  html = html.replace(
+    /<table>[\s\S]*?<\/table>/g,
+    (tableHtml) => `<div class="ds-table-wrap" tabindex="0" role="region" aria-label="Data table">${tableHtml}</div>`
+  );
 
   return { html, headings };
 }
@@ -279,8 +268,16 @@ export function renderDocPage(entry, allDocs, assets) {
       .join("\n");
 
   const heroOrHeaderHtml = hero
-    ? `<section class="mb-8 flex flex-col items-start gap-6 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] p-6 sm:flex-row sm:items-center">
-        <img src="/logo.png" alt="Subtitle CLI" class="h-24 w-24 shrink-0 rounded-xl border border-[var(--ds-border)] bg-white object-contain p-1.5 sm:h-28 sm:w-28" />
+    ? `<section class="mb-8 flex flex-col items-start gap-5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] p-6 sm:flex-row sm:items-center">
+        <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-[var(--ds-border)] bg-[var(--ds-canvas-subtle)] sm:h-24 sm:w-24" aria-hidden="true">
+          <svg width="56" height="56" viewBox="0 0 40 40" class="h-14 w-14">
+            <rect x="4" y="9" width="32" height="22" rx="5" fill="none" stroke="currentColor" stroke-width="2.6" class="text-[var(--ds-ink)]" />
+            <rect x="9" y="18" width="12" height="3.2" rx="1.6" fill="currentColor" class="text-[var(--ds-ink)]" />
+            <rect x="23" y="18" width="8" height="3.2" rx="1.6" fill="#F97316" />
+            <rect x="9" y="23.5" width="8" height="3.2" rx="1.6" fill="#F97316" />
+            <rect x="19" y="23.5" width="12" height="3.2" rx="1.6" fill="currentColor" class="text-[var(--ds-ink)]" />
+          </svg>
+        </div>
         <div class="min-w-0 flex-1">
           <h1 class="m-0 text-[28px] font-semibold leading-[1.18] tracking-[-0.032em] text-[var(--ds-ink)]">${escapeHtml(title)}</h1>
           ${hero.tagline ? `<p class="mt-2 text-[15px] leading-[1.6] text-[var(--ds-ink-muted)]">${escapeHtml(hero.tagline)}</p>` : ""}
@@ -301,7 +298,7 @@ export function renderDocPage(entry, allDocs, assets) {
           }
         </div>
       </section>`
-    : `<header class="mb-8 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] p-6">
+    : `<header class="mb-7 border-b border-[var(--ds-divider)] pb-5">
         <h1 class="m-0 text-[28px] font-semibold leading-[1.18] tracking-[-0.032em] text-[var(--ds-ink)]">${escapeHtml(title)}</h1>
         ${description ? `<p class="mt-2 mb-0 text-[15px] leading-[1.6] text-[var(--ds-ink-muted)]">${escapeHtml(description)}</p>` : ""}
       </header>`;
@@ -351,19 +348,30 @@ export function renderDocPage(entry, allDocs, assets) {
     .join("\n    ");
 
   return `<!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <script>
       (() => {
-        const stored = localStorage.getItem("subtitle-docs-theme");
-        const theme = stored === "dark" || stored === "light"
-          ? stored
-          : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", theme);
+        try {
+          const stored = localStorage.getItem("subtitle-docs-theme");
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          if (stored === "dark" || stored === "light") {
+            document.documentElement.setAttribute("data-theme", stored);
+            if (meta) meta.content = stored;
+          } else {
+            const sys = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", sys);
+          }
+        } catch {}
       })();
     </script>
+    <style>
+      html { background: #f7f7f5; color: #18181b; }
+      html[data-theme="dark"] { background: #0f0f10; color: #f4f4f5; }
+    </style>
     <title>${escapeHtml(title)} | Subtitle CLI Docs</title>
     ${description ? `<meta name="description" content="${escapeHtml(description)}" />` : ""}
     <meta property="og:title" content="${escapeHtml(title)} | Subtitle CLI Docs" />
@@ -386,7 +394,7 @@ export function renderDocPage(entry, allDocs, assets) {
     <header class="sticky top-0 z-40 h-14 border-b border-[var(--ds-border)] bg-[var(--ds-topbar-bg)] backdrop-blur-md">
       <div class="mx-auto flex h-full w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
         <a href="/docs" class="flex items-center gap-2.5 transition-opacity hover:opacity-85">
-          <svg viewBox="0 0 40 40" class="h-7 w-7 shrink-0" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 40 40" class="h-7 w-7 shrink-0" aria-hidden="true">
             <rect x="4" y="9" width="32" height="22" rx="5" fill="none" stroke="currentColor" stroke-width="2.8" class="text-[var(--ds-ink)]" />
             <rect x="9" y="18" width="12" height="3.2" rx="1.6" fill="currentColor" class="text-[var(--ds-ink)]" />
             <rect x="23" y="18" width="8" height="3.2" rx="1.6" fill="#F97316" />
@@ -420,7 +428,7 @@ export function renderDocPage(entry, allDocs, assets) {
           </div>
 
           <span class="hidden h-8 items-center rounded-md border border-[var(--ds-border)] bg-[var(--ds-surface)] px-2 font-mono text-[11px] font-medium text-[var(--ds-ink-muted)] sm:inline-flex">
-            v4.1.1
+            v${escapeHtml(assets.version || "4.1.2")}
           </span>
 
           <button
@@ -429,11 +437,11 @@ export function renderDocPage(entry, allDocs, assets) {
             aria-label="Toggle dark mode"
             class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-ink-muted)] transition-colors hover:bg-[var(--ds-surface-hover)] hover:text-[var(--ds-ink)]"
           >
-            <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="hidden h-4 w-4">
+            <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="hidden h-4 w-4">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
             </svg>
-            <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
+            <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
@@ -445,7 +453,7 @@ export function renderDocPage(entry, allDocs, assets) {
             rel="noreferrer"
             class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-ink-muted)] transition-colors hover:bg-[var(--ds-surface-hover)] hover:text-[var(--ds-ink)]"
           >
-            <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current">
+            <svg width="16" height="16" viewBox="0 0 24 24" class="h-4 w-4 fill-current">
               <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.66-.22.66-.49 0-.24-.01-1.04-.01-1.88-2.78.62-3.37-1.2-3.37-1.2-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .08 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.27 9.27 0 0 1 12 6.9c.85 0 1.71.12 2.51.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.95-2.34 4.82-4.57 5.07.36.32.68.95.68 1.92 0 1.39-.01 2.5-.01 2.84 0 .27.17.59.67.49A10.28 10.28 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
             </svg>
           </a>
@@ -465,7 +473,7 @@ export function renderDocPage(entry, allDocs, assets) {
         <main id="main-content" class="min-w-0 w-full max-w-[760px]">
           <details class="mb-6 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] p-3 lg:hidden">
             <summary class="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[var(--ds-ink)]">
-              <svg class="h-4 w-4 text-[var(--ds-ink-muted)]" fill="currentColor" viewBox="0 0 20 20">
+              <svg width="16" height="16" class="h-4 w-4 text-[var(--ds-ink-muted)]" fill="currentColor" viewBox="0 0 20 20">
                 <path
                   fill-rule="evenodd"
                   d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"

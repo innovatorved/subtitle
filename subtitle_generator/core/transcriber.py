@@ -213,8 +213,6 @@ class WhisperCppTranscriber(TranscriberStrategy):
         progress_callback: Optional[Callable[[str, float], None]] = None,
     ) -> None:
         """Run whisper-cli without pipe deadlocks, enforcing timeout & live `-pp` progress."""
-        import threading
-
         if not progress_callback:
             completed = subprocess.run(
                 argv,
@@ -246,7 +244,8 @@ class WhisperCppTranscriber(TranscriberStrategy):
             try:
                 if proc.stdout:
                     for chunk in proc.stdout:
-                        stdout_chunks.append(chunk)
+                        if len(stdout_chunks) < 500:
+                            stdout_chunks.append(chunk)
             except Exception:
                 pass
 

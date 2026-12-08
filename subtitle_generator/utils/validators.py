@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 from typing import Optional
 
 from ..models.model_manager import ModelManager
@@ -30,29 +29,15 @@ AVAILABLE_MODELS = ModelManager.MODELS
 # Supported subtitle formats
 SUBTITLE_FORMATS = {"vtt", "srt", "ass", "ttml", "txt", "json", "lrc", "csv"}
 
-# Supported subtitle presets
-SUBTITLE_PRESETS = {"netflix", "netflix-kids", "bbc", "reels", "shorts"}
-
 
 def validate_video_path(path: str, must_exist: bool = True) -> tuple[bool, Optional[str]]:
     if not path:
         return (False, "Video path cannot be empty")
     ext = get_file_extension(path)
     if ext not in VIDEO_EXTENSIONS:
-        return (False, f"Unsupported video format: .{ext}. Supported: {VIDEO_EXTENSIONS}")
+        return (False, f"Unsupported video format: .{ext}. Supported: {', '.join(sorted(VIDEO_EXTENSIONS))}")
     if must_exist and not file_exists(path):
         return (False, f"Video file not found: {path}")
-    return (True, None)
-
-
-def validate_audio_path(path: str, must_exist: bool = True) -> tuple[bool, Optional[str]]:
-    if not path:
-        return (False, "Audio path cannot be empty")
-    ext = get_file_extension(path)
-    if ext not in AUDIO_EXTENSIONS:
-        return (False, f"Unsupported audio format: .{ext}. Supported: {AUDIO_EXTENSIONS}")
-    if must_exist and not file_exists(path):
-        return (False, f"Audio file not found: {path}")
     return (True, None)
 
 
@@ -61,7 +46,7 @@ def validate_media_path(path: str, must_exist: bool = True) -> tuple[bool, Optio
         return (False, "Media path cannot be empty")
     ext = get_file_extension(path)
     if ext not in MEDIA_EXTENSIONS:
-        return (False, f"Unsupported media format: .{ext}. Supported: {MEDIA_EXTENSIONS}")
+        return (False, f"Unsupported media format: .{ext}. Supported: {', '.join(sorted(MEDIA_EXTENSIONS))}")
     if must_exist and not file_exists(path):
         return (False, f"Media file not found: {path}")
     return (True, None)
@@ -101,18 +86,6 @@ def parse_output_formats(formats_spec: str) -> tuple[list[str], Optional[str]]:
         if fmt not in deduped:
             deduped.append(fmt)
     return (deduped, None)
-
-
-def validate_output_path(path: str) -> tuple[bool, Optional[str]]:
-    if not path:
-        return (False, "Output path cannot be empty")
-    parent_dir = os.path.dirname(path)
-    if parent_dir and not os.path.exists(parent_dir):
-        try:
-            os.makedirs(parent_dir, exist_ok=True)
-        except OSError as e:
-            return (False, f"Cannot create output directory: {e}")
-    return (True, None)
 
 
 def get_available_models() -> list[str]:

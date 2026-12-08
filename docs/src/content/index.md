@@ -1,27 +1,22 @@
 ---
 title: Subtitle CLI
 description: Industry-standard, cross-platform AI subtitle generation, styling, QC, and embedding toolkit powered by whisper.cpp.
-template: splash
 hero:
   tagline: Generate, reflow, lint, style, translate, embed, and burn broadcast & creator-grade subtitles on macOS, Linux, Windows, and Docker — locally or via optional cloud backends.
   actions:
     - text: Get Started
       link: /docs/getting-started
-      icon: right-arrow
       variant: primary
     - text: CLI Reference
       link: /docs/cli-reference
-      icon: external
       variant: minimal
 ---
 
-## What is Subtitle CLI (v4.0.0)?
+## What is Subtitle CLI?
 
-Subtitle CLI (`subtitle-generator`) is an ultra-lightweight, production-ready command-line toolkit and Python SDK built around [whisper.cpp](https://github.com/ggml-org/whisper.cpp) ([custom fork with native `-vi` video input](https://github.com/innovatorved/whisper.cpp)), with optional `faster-whisper` and OpenAI/Groq cloud backends.
+Subtitle CLI (`subtitle-generator` v4.1.2) is a lightweight command-line toolkit and Python SDK built around [whisper.cpp](https://github.com/ggml-org/whisper.cpp) ([custom fork with native `-vi` video input](https://github.com/innovatorved/whisper.cpp)), with optional `faster-whisper` and OpenAI/Groq cloud backends.
 
-Install via `pip`, run `subtitle setup-whisper` once (downloads a SHA-256 verified prebuilt binary in ~2 seconds with automatic source-build fallback), and generate **VTT**, **SRT**, **ASS** (styled & word-highlighted karaoke), **TTML**, **JSON**, **LRC**, **CSV**, or **TXT** subtitles in a single pass.
-
----
+Install via `pip` and run `subtitle video.mp4` — on first run it automatically downloads the verified prebuilt `whisper-cli` binary (~2 seconds, with automatic source-build fallback), Silero VAD, and Whisper model, generating **VTT**, **SRT**, **ASS** (styled & word-highlighted karaoke), **TTML**, **JSON**, **LRC**, **CSV**, or **TXT** subtitles in a single pass.
 
 ## Core Capabilities
 
@@ -40,24 +35,19 @@ Install via `pip`, run `subtitle setup-whisper` once (downloads a SHA-256 verifi
   </Card>
 </CardGrid>
 
----
-
 ## Architecture
 
 ```
 CLI (`subtitle ...`) or Python SDK (`subtitle_generator`)
-  │
-  ├── Doctor & Config       → OS/GPU/FFmpeg/whisper-cli diagnostics + config.toml
-  ├── ModelManager          → Per-dir cache, Range resume, SHA-256, Silero VAD auto-fetch
-  ├── Downloader            → Direct HTTP(S), Google Drive ([gdrive]), YouTube/TikTok ([yt])
-  ├── Transcriber Backends  → whisper.cpp (default), faster-whisper, OpenAI / Groq cloud
-  ├── Post-Process & QC     → Netflix/BBC/Reels CPL & CPS reflow, hallucination scrubber, lint, shift
-  ├── Formatters            → VTT, SRT, ASS (clean/box/karaoke/cinema), TTML, JSON, CSV, LRC, TXT
-  ├── VideoProcessor        → Direct FFmpeg subprocess (no ffmpeg-python), HW H.264, Windows-safe paths
-  └── Batch & Watcher       → Smart CPU thread budgeting, recursive mirroring, folder watch
+  ├── Doctor & Config     → OS/GPU/FFmpeg diagnostics + config.toml
+  ├── ModelManager        → Range resume, Silero VAD v6.2.0 auto-fetch
+  ├── Downloader          → HTTP(S), Google Drive ([gdrive]), yt-dlp ([yt])
+  ├── Backends            → whisper.cpp, faster-whisper, OpenAI / Groq
+  ├── Post-Process & QC   → Netflix/BBC/Reels reflow, scrub, lint, shift
+  ├── Formatters          → VTT, SRT, ASS (karaoke), TTML, JSON, CSV, LRC, TXT
+  ├── VideoProcessor      → Direct FFmpeg subprocess, HW H.264, soft/hard mux
+  └── Batch & Watcher     → Thread budgeting, recursive mirror, folder watch
 ```
-
----
 
 ## Quick Links
 
@@ -67,8 +57,6 @@ CLI (`subtitle ...`) or Python SDK (`subtitle_generator`)
   <LinkCard title="Formats, Karaoke & Netflix Lint" href="/docs/formats" description="Learn how word-highlighted Karaoke ASS captions and Netflix/BBC QC linting work." />
   <LinkCard title="Python API" href="/docs/python-api" description="Embed transcription, presets, linting, shifting, and multi-backend workflows in Python." />
 </CardGrid>
-
----
 
 ## Stack
 

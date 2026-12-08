@@ -69,8 +69,10 @@ def detect_platform_asset_name() -> Optional[str]:
 
 
 def _download_to_file(url: str, dest: str, timeout: int = 30) -> None:
+    from .. import __version__
+
     part = f"{dest}.part"
-    req = urllib.request.Request(url, headers={"User-Agent": "subtitle-generator/4.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": f"subtitle-generator/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             with open(part, "wb") as f:
@@ -126,7 +128,9 @@ def try_download_prebuilt(
 
     # Best-effort SHA-256 verification if checksum asset exists
     try:
-        req = urllib.request.Request(sha_url, headers={"User-Agent": "subtitle-generator/4.0"})
+        from .. import __version__
+
+        req = urllib.request.Request(sha_url, headers={"User-Agent": f"subtitle-generator/{__version__}"})
         with urllib.request.urlopen(req, timeout=15) as resp:
             expected_sha = resp.read().decode("utf-8", errors="replace").strip()
         if expected_sha and not _verify_sha256(bin_target, expected_sha):

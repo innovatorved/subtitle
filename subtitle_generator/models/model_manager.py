@@ -120,7 +120,9 @@ class ModelManager:
 
         from ..utils.paths import default_models_dir
 
-        self.models_dir = models_dir if models_dir else default_models_dir()
+        self.models_dir = os.path.abspath(
+            os.path.expanduser(models_dir if models_dir else default_models_dir())
+        )
         self._ensure_models_dir()
         self._initialized = True
         logger.info("ModelManager initialized with models_dir: %s", self.models_dir)
@@ -152,7 +154,7 @@ class ModelManager:
             )
 
         model_path = self.get_model_path(name)
-        if not os.path.exists(model_path):
+        if not self.model_exists(name):
             logger.info("Model '%s' not found locally, downloading...", name)
             self.download_model(name)
         return model_path
@@ -189,14 +191,22 @@ class ModelManager:
             )
 
         model_path = self.get_model_path(name)
-        if os.path.exists(model_path) and not force:
+        if self.model_exists(name) and not force:
             logger.info("Model '%s' already exists: %s", name, model_path)
             return model_path
 
         with self._download_lock:
-            if os.path.exists(model_path) and not force:
+            if self.model_exists(name) and not force:
                 logger.info("Model '%s' already exists: %s", name, model_path)
                 return model_path
+
+            if force:
+                stale_part = f"{model_path}.part"
+                if os.path.exists(stale_part):
+                    try:
+                        os.remove(stale_part)
+                    except OSError:
+                        pass
 
             source = self.TDRZ_SOURCE if "tdrz" in name else self.DEFAULT_SOURCE
             filename = self.MODEL_FILENAMES.get(name, f"ggml-{name}.bin")
@@ -266,7 +276,10 @@ class ModelManager:
         part_path = f"{output_path}.part"
         existing_bytes = os.path.getsize(part_path) if os.path.exists(part_path) else 0
 
-        headers = {"User-Agent": "subtitle-generator/4.0"}
+        from .. import __version__
+
+        ua = f"subtitle-generator/{__version__}"
+        headers = {"User-Agent": ua}
         if existing_bytes > 0:
             headers["Range"] = f"bytes={existing_bytes}-"
 
@@ -280,7 +293,7 @@ class ModelManager:
                     if os.path.exists(part_path):
                         os.remove(part_path)
                     existing_bytes = 0
-                    req = urllib.request.Request(url, headers={"User-Agent": "subtitle-generator/4.0"})
+                    req = urllib.request.Request(url, headers={"User-Agent": ua})
                     resp = urllib.request.urlopen(req, timeout=timeout)
                 else:
                     raise

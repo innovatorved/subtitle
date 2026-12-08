@@ -1,6 +1,6 @@
 ---
 title: Python API
-description: Use subtitle-generator v4.0 as a modular Python library for multi-backend transcription, Netflix/BBC reflow & QC, Karaoke ASS styling, translation, and folder watching.
+description: Use subtitle-generator v4.1.2 as a modular Python library for multi-backend transcription, Netflix/BBC reflow & QC, Karaoke ASS styling, translation, and folder watching.
 ---
 
 ## Quick Example (Multi-Format + Preset + VAD)
@@ -34,8 +34,6 @@ else:
     print("Error:", result.error)
 ```
 
----
-
 ## Pluggable Backends (`create_transcriber`)
 
 Switch between local `whisper.cpp`, CTranslate2 `faster-whisper`, OpenAI, or Groq with one parameter:
@@ -52,8 +50,6 @@ t_groq = create_transcriber("groq")
 generator = SubtitleGenerator(t_groq)
 result = generator.generate("podcast.mp3", output_format="srt", preset="netflix")
 ```
-
----
 
 ## QC Linting, Timestamp Shifting & Translation
 
@@ -80,8 +76,6 @@ diag = run_diagnostics()
 print("Ready:", diag["healthy"], "GPU:", diag["gpu"]["backends"])
 ```
 
----
-
 ## Video Operations (Direct FFmpeg Subprocess)
 
 ```python
@@ -90,12 +84,12 @@ from subtitle_generator import VideoProcessor
 vp = VideoProcessor(overwrite_output=True)
 
 # Soft-mux subtitles (instant stream copy, auto container codec)
-vp.merge_subtitles("video.mp4", "video.srt", "video_subtitled.mp4")
+vp.merge_subtitles("video.mp4", "video.srt", "video_subtitled.mp4", language="en")
 
-# Hard-burn styled Karaoke captions (auto hardware H.264 + audio preserved)
+# Hard-burn styled captions from SRT/VTT (auto hardware H.264 + audio preserved)
 vp.burn_subtitles(
     "reel.mp4",
-    "reel.ass",
+    "reel.srt",
     "reel_burned.mp4",
     style="karaoke",
     position="bottom",

@@ -16,8 +16,6 @@ pip install -e ".[dev]"
 subtitle setup-whisper
 ```
 
----
-
 ## Running Tests
 
 The test suite uses `pytest` and runs in under a second with no network or binary required:
@@ -27,8 +25,6 @@ pytest -v
 pytest --cov=subtitle_generator tests/unit/
 ```
 
----
-
 ## Building the Package
 
 Verify sdist and wheel builds cleanly with `build` and `twine`:
@@ -37,8 +33,6 @@ Verify sdist and wheel builds cleanly with `build` and `twine`:
 python -m build
 python -m twine check dist/*
 ```
-
----
 
 ## Running the Docs Locally
 
@@ -56,8 +50,6 @@ Build the static site for production:
 cd docs
 bun run build
 ```
-
----
 
 ## Project Layout
 

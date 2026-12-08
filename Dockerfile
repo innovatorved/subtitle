@@ -1,4 +1,4 @@
-# Multi-stage production Dockerfile for subtitle-generator v4.0.0
+# Multi-stage production Dockerfile for subtitle-generator v4.1.2
 # Portable binary (-DGGML_NATIVE=OFF), non-root user, ffmpeg + whisper-cli included.
 
 FROM python:3.12-slim AS builder
@@ -27,7 +27,7 @@ COPY --from=builder /tmp/whisper.cpp/build/bin/whisper-cli /usr/local/bin/whispe
 RUN chmod +x /usr/local/bin/whisper-cli
 
 WORKDIR /app
-COPY pyproject.toml PYPI_README.md LICENSE README.md /app/
+COPY pyproject.toml PYPI_README.md LICENSE /app/
 COPY subtitle_generator /app/subtitle_generator
 RUN pip install --no-cache-dir . \
     && mkdir -p /data/models /work \

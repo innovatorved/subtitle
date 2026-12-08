@@ -3,6 +3,19 @@
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and
 [Semantic Versioning](https://semver.org/).
 
+## [4.1.2] - 2026-12-09
+
+### Fixed
+- **MP4 Soft Subtitle Visibility (`--merge`):** `VideoProcessor.merge_subtitles()` now marks merged subtitle tracks as `default` and tags ISO 639-2 language metadata (e.g. `eng` when translating), so QuickTime Player and other players display soft subtitles automatically.
+- **Karaoke Burn & Cleanup:** `--burn --style karaoke` now preserves real Whisper word timestamps instead of dropping them, applies ASS styling for `faster-whisper`/`openai`/`groq` backends, and cleans up unrequested intermediate `.json`/`.ass` files.
+- **Pluggable Backends:** Fixed `FasterWhisperTranscriber` VAD override (`vad=None`), cached `WhisperModel` across files, forwarded `no_gpu`/`threads`, and updated `CloudTranscriber` to extract 64kbps MP3 for unsupported video containers and omit empty translation prompts.
+- **Batch, Watch & Formatters:** Replaced 19× redundant directory walks with a single-pass scan, fixed `--resume` deleting `.batch_state.json` when prior failures exist, mirrored subdirectories in recursive `FolderWatcher`, fixed `SRTFormatter.parse` whitespace blank lines, fixed `ASSFormatter` speaker round-trip duplication, and inferred target format from `-o` in `shift` / `translate`.
+- **ModelManager, Config & Paths:** Removed risky `"main"` `$PATH` binary lookup, expanded `~` in `ModelManager`, checked non-zero model sizes, cleaned stale `.part` on `force=True`, commented out `font = "Arial"` in `config --init`, and made `ModelManager` lazy in the CLI.
+- **Docs Site (`subtitle.vedgupta.in`):** Eliminated light-screen/oversized-SVG FOUC on refresh, fixed dark-mode hero emblem, restored list bullets & `<Steps>` numbering, layered CSS so card/TOC hierarchy renders cleanly, removed double section dividers, wrapped tables in scrollable 100%-width regions, and fixed clipped code blocks.
+
+### Removed
+- Deleted obsolete/dead files (`environment.yml`, `models/download-model.sh`, `docs/API.md`, `docs/TROUBLESHOOTING.md`, `setup.py`, `.env.example`) and unused internal helpers/CSS rules.
+
 ## [4.1.1] - 2026-11-22
 
 ### Fixed

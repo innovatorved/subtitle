@@ -43,7 +43,7 @@ vad = true
 
 [burn]
 style = "clean"
-font = "Arial"
+# font = "Arial"
 # font_size = 24
 position = "bottom"
 """

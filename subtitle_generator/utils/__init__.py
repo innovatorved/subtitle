@@ -4,8 +4,6 @@ from .config import get_config_default, load_config, write_default_config
 from .doctor import format_diagnostics, run_diagnostics
 from .downloader import download_file, is_url
 from .exceptions import (
-    BatchProcessingError,
-    ConfigurationError,
     DownloadError,
     ModelError,
     SubtitleError,
@@ -53,9 +51,7 @@ __all__ = [
     "VideoProcessingError",
     "ModelError",
     "ValidationError",
-    "ConfigurationError",
     "DownloadError",
-    "BatchProcessingError",
     "retry_on_error",
     "load_config",
     "get_config_default",

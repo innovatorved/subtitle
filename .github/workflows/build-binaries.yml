@@ -14,7 +14,6 @@ permissions:
 jobs:
   build:
     name: Build (${{ matrix.asset }})
-    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name != 'whisper-binaries'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

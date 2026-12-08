@@ -139,7 +139,12 @@ class SubtitleGenerator:
             set(result.output_paths.keys()) if result.output_paths else {result.format}
         )
         needs_derived = any(fmt not in existing_formats for fmt in requested_formats)
-        needs_postprocess = bool(preset) or scrub or needs_derived
+        needs_ass_styling = (
+            "ass" in requested_formats
+            and not isinstance(self.transcriber, WhisperCppTranscriber)
+            and (style != "clean" or font is not None or font_size is not None or position != "bottom")
+        )
+        needs_postprocess = bool(preset) or scrub or needs_derived or needs_ass_styling
 
         if needs_postprocess and os.path.isfile(result.output_path):
             orig_paths = dict(result.output_paths or {})
@@ -193,6 +198,17 @@ class SubtitleGenerator:
                         error=f"Subtitle format conversion failed: {e}",
                     )
                 logger.warning("Post-processing skipped (%s)", e)
+        elif result.output_paths:
+            # Clean up any intermediate formats (e.g. -ojf json) not requested by caller
+            requested_set = set(requested_formats)
+            for orig_fmt, orig_path in list(result.output_paths.items()):
+                if orig_fmt not in requested_set and orig_path != result.output_path:
+                    result.output_paths.pop(orig_fmt, None)
+                    if os.path.isfile(orig_path):
+                        try:
+                            os.remove(orig_path)
+                        except OSError:
+                            pass
 
         logger.info("Subtitles generated: %s", result.output_path)
         return result

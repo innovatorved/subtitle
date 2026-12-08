@@ -8,7 +8,8 @@ description: Transcribe entire directories of video and audio files in parallel 
 `subtitle batch` scans a directory for video and audio files and processes them concurrently with **smart CPU thread budgeting** (`threads = max(1, cpu_count // workers)`), atomic `.batch_state.json` resume support, and a Markdown `batch_report.md` summary.
 
 ```bash
-subtitle batch -i ./videos -o ./subtitles --recursive --model turbo --format srt --preset netflix --workers 2
+subtitle batch -i ./videos -o ./subtitles \
+  --recursive --model turbo --format srt --preset netflix --workers 2
 ```
 
 ### Batch Options
@@ -30,12 +31,11 @@ subtitle batch -i ./videos -o ./subtitles --recursive --model turbo --format srt
 | `--resume` | `-r` | `False` | Skip files already recorded in `.batch_state.json` |
 | `--extensions LIST` | `-e` | all video & audio | Comma-separated extensions to include |
 
----
-
 ## Automated Folder Watch (`subtitle watch`)
 
 Continuously watch an incoming folder (great for Plex/Jellyfin, studio dropboxes, or content pipelines). Uses a **file-size stability check** so partially copied files are never processed prematurely:
 
 ```bash
-subtitle watch ./incoming -o ./subs --model turbo --format srt --preset netflix --recursive
+subtitle watch ./incoming -o ./subs \
+  --model turbo --format srt --preset netflix --recursive
 ```

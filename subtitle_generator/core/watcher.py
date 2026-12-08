@@ -12,7 +12,7 @@ from ..utils.file_handler import (
     directory_exists,
     ensure_directory,
     get_file_basename,
-    list_files_with_extension,
+    list_files_with_extensions,
 )
 from ..utils.validators import MEDIA_EXTENSIONS
 
@@ -74,10 +74,9 @@ class FolderWatcher:
                 self._processed.add(f)
 
     def _scan(self) -> list[str]:
-        found: list[str] = []
-        for ext in self.extensions:
-            found.extend(list_files_with_extension(self.input_dir, ext, recursive=self.recursive))
-        return sorted(set(found))
+        return sorted(
+            set(list_files_with_extensions(self.input_dir, self.extensions, recursive=self.recursive))
+        )
 
     def poll_once(
         self,
@@ -129,7 +128,13 @@ class FolderWatcher:
             )
             generator = SubtitleGenerator(transcriber, ModelManager(models_dir=self.models_dir))
             base_name = get_file_basename(file_path)
-            final_output = os.path.join(self.output_dir, f"{base_name}.{self.output_format}")
+            target_dir = self.output_dir
+            if self.recursive:
+                parent_rel = os.path.relpath(os.path.dirname(os.path.abspath(file_path)), os.path.abspath(self.input_dir))
+                if parent_rel and parent_rel != "." and not parent_rel.startswith(".."):
+                    target_dir = os.path.join(self.output_dir, parent_rel)
+                    ensure_directory(target_dir)
+            final_output = os.path.join(target_dir, f"{base_name}.{self.output_format}")
             out, ok = generator.generate_and_rename(
                 input_path=file_path,
                 model_name=self.model,

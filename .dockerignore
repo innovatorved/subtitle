@@ -1,9 +1,13 @@
 .git
 .github
 .pytest_cache
+.ruff_cache
 .vscode
+.cloudflare
+.wrangler
 __pycache__
 *.pyc
+*.egg-info
 build
 dist
 docs

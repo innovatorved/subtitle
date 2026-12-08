@@ -176,7 +176,7 @@ class SRTFormatter(SubtitleFormatter):
     def parse(self, content: str) -> list[SubtitleSegment]:
         segments = []
         normalized = content.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-        blocks = re.split(r"\n\n+", normalized.strip())
+        blocks = re.split(r"\n[ \t]*\n+", normalized.strip())
 
         for block in blocks:
             lines = block.strip().split("\n")
@@ -412,6 +412,8 @@ class ASSFormatter(SubtitleFormatter):
             raw_text = parts[9]
             # Strip ASS override tags like {\kf25}
             clean_text = re.sub(r"\{[^}]*\}", "", raw_text).replace("\\N", "\n").replace("\\n", "\n").strip()
+            if speaker and clean_text.startswith(f"{speaker}: "):
+                clean_text = clean_text[len(speaker) + 2 :]
             segments.append(
                 SubtitleSegment(
                     index=idx,
@@ -830,7 +832,8 @@ def convert_subtitle_file(
     with open(input_path, "r", encoding="utf-8") as f:
         raw_content = f.read()
 
-    converted = convert_subtitle_format(raw_content, src_fmt, dst_fmt, **target_kwargs)
+    source_formatter = SubtitleFormatterFactory.create(src_fmt)
+    converted = target_formatter.format(source_formatter.parse(raw_content))
 
     out_dir = os.path.dirname(os.path.abspath(output_path))
     if out_dir:

@@ -1,6 +1,6 @@
 
 # models
-*./*.bin
+*.bin
 models/*.bin
 
 
@@ -33,11 +33,9 @@ build/
 .eggs/
 
 # whisper
-whisper.cpp/*
+whisper.cpp/
 binary/*
 !binary/.gitkeep
-
-whisper.cpp/
 
 # Docs site build & dependencies
 docs/node_modules/

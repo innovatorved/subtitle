@@ -1,11 +1,11 @@
 ---
 title: Getting Started
-description: Install subtitle-generator v4.0.0, get prebuilt whisper-cli, verify with subtitle doctor, and transcribe your first video or URL.
+description: Install subtitle-generator v4.1.2, get prebuilt whisper-cli, verify with subtitle doctor, and transcribe your first video or URL.
 ---
 
 ## Installation
 
-`subtitle-generator` v4.0.0 has an **ultra-light core** (`tqdm` + Python stdlib only) and installs prebuilt `whisper-cli` binaries in ~2 seconds with zero compiler setup required on macOS, Linux, and Windows.
+`subtitle-generator` v4.1.2 has an **ultra-light core** (`tqdm` + Python stdlib only) and installs prebuilt `whisper-cli` binaries in ~2 seconds with zero compiler setup required on macOS, Linux, and Windows.
 
 <Steps>
 1. **Install from PyPI**
@@ -25,8 +25,11 @@ On first run, `subtitle` automatically downloads the SHA-256 verified prebuilt `
 3. **Optional: Verify or custom-compile**
 
 ```bash
-subtitle doctor                           # check OS, GPU, whisper-cli, ffmpeg & extras
-subtitle setup-whisper --from-source      # optional: custom local CMake build (e.g. --gpu cuda)
+# Check OS, GPU, whisper-cli, ffmpeg & extras
+subtitle doctor
+
+# Optional: custom local CMake build (e.g. --gpu cuda)
+subtitle setup-whisper --from-source
 ```
 </Steps>
 
@@ -35,16 +38,14 @@ subtitle setup-whisper --from-source      # optional: custom local CMake build (
 Install only what you need:
 
 ```bash
-pip install 'subtitle-generator[yt]'              # YouTube, TikTok, Vimeo, X URLs via yt-dlp
-pip install 'subtitle-generator[ffmpeg]'          # Bundled static ffmpeg binary fallback
-pip install 'subtitle-generator[gdrive]'          # Google Drive URLs via gdown
-pip install 'subtitle-generator[faster-whisper]'  # CTranslate2 NVIDIA GPU backend
-pip install 'subtitle-generator[cloud]'           # OpenAI / Groq Whisper API + LLM translation
-pip install 'subtitle-generator[translate]'       # Local offline subtitle translation (Argos)
-pip install 'subtitle-generator[all]'             # All extras
+pip install 'subtitle-generator[yt]'             # YouTube/TikTok/Vimeo URLs
+pip install 'subtitle-generator[ffmpeg]'         # Bundled static ffmpeg
+pip install 'subtitle-generator[gdrive]'         # Google Drive URLs
+pip install 'subtitle-generator[faster-whisper]' # CTranslate2 NVIDIA GPU
+pip install 'subtitle-generator[cloud]'          # OpenAI / Groq cloud API
+pip install 'subtitle-generator[translate]'      # Offline Argos translate
+pip install 'subtitle-generator[all]'            # All extras (except Argos)
 ```
-
----
 
 ## Your First Subtitle
 
@@ -65,8 +66,6 @@ subtitle video.mp4 --merge --format srt
 subtitle lint video.srt --standard netflix
 ```
 
----
-
 ## Persistent Configuration (`config.toml`)
 
 Save your preferred model, format, preset, and burn style once:
@@ -76,8 +75,6 @@ subtitle config --init
 ```
 
 This creates `~/.config/subtitle-generator/config.toml` (or `%APPDATA%\subtitle-generator\config.toml` on Windows). Project-local `.subtitle.toml` files override user config, and CLI flags always override both.
-
----
 
 ## Storage & Environment Variables
 

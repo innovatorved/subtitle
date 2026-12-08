@@ -5,11 +5,12 @@ Provides functions for common file operations like existence checks,
 directory creation, and filename sanitization.
 """
 
+from __future__ import annotations
+
 import logging
 import os
 import re
 from pathlib import Path
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -124,61 +125,24 @@ def get_file_basename(file_path: str, include_extension: bool = False) -> str:
     return basename
 
 
-def get_output_path(
-    input_path: str,
-    suffix: str = "_output",
-    new_extension: Optional[str] = None,
-) -> str:
-    """
-    Generate an output path based on input path.
-
-    Args:
-        input_path: Original input file path
-        suffix: Suffix to add before extension
-        new_extension: Optional new extension (without dot)
-
-    Returns:
-        Generated output path
-    """
-    base, ext = os.path.splitext(input_path)
-    if new_extension:
-        ext = f".{new_extension.lstrip('.')}"
-    return f"{base}{suffix}{ext}"
-
-
-def get_file_size(file_path: str) -> int:
-    """
-    Get the size of a file in bytes.
-
-    Args:
-        file_path: Path to the file
-
-    Returns:
-        File size in bytes, or -1 if file doesn't exist
-    """
-    try:
-        return os.path.getsize(file_path)
-    except OSError:
-        return -1
-
-
 def list_files_with_extension(
     directory: str,
     extension: str,
     recursive: bool = False,
 ) -> list[str]:
-    """
-    List all files with a given extension in a directory (case-insensitive across OSes).
+    """List all files with a given extension in a directory (case-insensitive)."""
+    return list_files_with_extensions(directory, [extension], recursive=recursive)
 
-    Args:
-        directory: Directory to search
-        extension: File extension to match (without dot)
-        recursive: Whether to search subdirectories
 
-    Returns:
-        List of file paths matching the extension
-    """
-    target_ext = f".{extension.lstrip('.').lower()}"
+def list_files_with_extensions(
+    directory: str,
+    extensions: list[str] | set[str],
+    recursive: bool = False,
+) -> list[str]:
+    """List all files matching any of ``extensions`` in a single directory pass."""
+    target_exts = {f".{ext.lstrip('.').lower()}" for ext in extensions if ext}
+    if not target_exts:
+        return []
     path = Path(directory)
     iterator = path.rglob("*") if recursive else path.iterdir()
-    return [str(f) for f in iterator if f.is_file() and f.suffix.lower() == target_ext]
+    return [str(f) for f in iterator if f.is_file() and f.suffix.lower() in target_exts]

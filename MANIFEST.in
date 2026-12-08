@@ -5,7 +5,6 @@ include PYPI_README.md
 include CHANGELOG.md
 include CONTRIBUTING.md
 include requirements.txt
-include environment.yml
 
 # Include documentation
 recursive-include docs *.md
@@ -14,7 +13,6 @@ prune docs/dist
 
 # Exclude development and build artifacts
 exclude .env
-exclude .env.example
 prune .git
 prune .github
 prune .vscode

@@ -24,7 +24,7 @@ from ..utils.file_handler import (
     directory_exists,
     ensure_directory,
     get_file_basename,
-    list_files_with_extension,
+    list_files_with_extensions,
 )
 from ..utils.validators import MEDIA_EXTENSIONS
 
@@ -194,13 +194,10 @@ class BatchProcessor:
         self._state_lock = Lock()
 
     def find_video_files(self, input_dir: str) -> list[str]:
-        """Find all matching media files in the input directory."""
-        media_files: list[str] = []
-        for ext in self.extensions:
-            media_files.extend(
-                list_files_with_extension(input_dir, ext, recursive=self.recursive)
-            )
-        return sorted(set(media_files))
+        """Find all matching media files in the input directory in a single pass."""
+        return sorted(
+            set(list_files_with_extensions(input_dir, self.extensions, recursive=self.recursive))
+        )
 
     def _get_state_path(self, output_dir: str) -> str:
         return os.path.join(output_dir, self.STATE_FILE_NAME)
@@ -308,7 +305,7 @@ class BatchProcessor:
             f.write(summary.generate_report())
         logger.info("Batch report saved to: %s", report_path)
 
-        if failed == 0 and os.path.exists(state_path):
+        if failed == 0 and len(state.failed_files) == 0 and os.path.exists(state_path):
             os.remove(state_path)
 
         return summary
@@ -391,7 +388,8 @@ class BatchProcessor:
                         )
                 elif self.merge:
                     merged = os.path.join(target_dir, f"{base_name}_subtitled{in_ext}")
-                    if vp.merge_subtitles(file_path, output_path, merged):
+                    sub_lang = "eng" if self.translate else self.language
+                    if vp.merge_subtitles(file_path, output_path, merged, language=sub_lang):
                         output_path = merged
                     else:
                         return BatchFileResult(

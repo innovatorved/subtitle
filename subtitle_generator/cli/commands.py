@@ -157,7 +157,18 @@ class SubtitleCLI:
     ):
         self.observer = observer or ConsoleProgressObserver()
         self.whisper_binary = whisper_binary
-        self.model_manager = ModelManager(models_dir=models_dir)
+        self._models_dir = models_dir
+        self._model_manager: Optional[ModelManager] = None
+
+    @property
+    def model_manager(self) -> ModelManager:
+        if self._model_manager is None:
+            self._model_manager = ModelManager(models_dir=self._models_dir)
+        return self._model_manager
+
+    @model_manager.setter
+    def model_manager(self, value: ModelManager) -> None:
+        self._model_manager = value
 
     def run(self, args: argparse.Namespace) -> int:
         try:
@@ -341,11 +352,18 @@ class SubtitleCLI:
         input_basename = os.path.splitext(os.path.basename(filepath))[0]
         final_subtitle_path = os.path.join(target_dir, f"{input_basename}.{primary_format}")
 
+        # Preserve real Whisper word timestamps when burning karaoke captions
+        temp_karaoke_ass: Optional[str] = None
+        effective_formats = list(formats)
+        if burn and style == "karaoke" and "ass" not in effective_formats:
+            effective_formats.append("ass")
+            temp_karaoke_ass = os.path.join(target_dir, f"{input_basename}.ass")
+
         subtitle_path, success = generator.generate_and_rename(
             input_path=filepath,
             model_name=model,
             output_format=primary_format,
-            output_formats=formats,
+            output_formats=effective_formats,
             output_dir=default_output_dir(),
             output_path=final_subtitle_path,
             progress_callback=progress_callback,
@@ -376,20 +394,28 @@ class SubtitleCLI:
             processor = VideoProcessor()
             input_ext = os.path.splitext(filepath)[1] or ".mp4"
             burned_output_path = os.path.join(target_dir, f"{input_basename}_burned{input_ext}")
+            burn_src = temp_karaoke_ass if (temp_karaoke_ass and os.path.isfile(temp_karaoke_ass)) else subtitle_path
 
             def _burn_prog(p: float) -> None:
                 self.observer.on_progress("burning", p)
 
-            ok = processor.burn_subtitles(
-                filepath,
-                subtitle_path,
-                burned_output_path,
-                font_size=font_size,
-                style=style,
-                font=font,
-                position=position,
-                progress_callback=_burn_prog,
-            )
+            try:
+                ok = processor.burn_subtitles(
+                    filepath,
+                    burn_src,
+                    burned_output_path,
+                    font_size=font_size,
+                    style=style,
+                    font=font,
+                    position=position,
+                    progress_callback=_burn_prog,
+                )
+            finally:
+                if temp_karaoke_ass and os.path.isfile(temp_karaoke_ass):
+                    try:
+                        os.remove(temp_karaoke_ass)
+                    except OSError:
+                        pass
             if not ok:
                 return _fail("Failed to burn subtitles")
             self.observer.on_progress("burning", 1.0)
@@ -399,7 +425,8 @@ class SubtitleCLI:
             processor = VideoProcessor()
             input_ext = os.path.splitext(filepath)[1] or ".mp4"
             merged_output_path = os.path.join(target_dir, f"{input_basename}_subtitled{input_ext}")
-            if not processor.merge_subtitles(filepath, subtitle_path, merged_output_path):
+            sub_lang = "eng" if translate else language
+            if not processor.merge_subtitles(filepath, subtitle_path, merged_output_path, language=sub_lang):
                 return _fail("Failed to merge subtitles")
             self.observer.on_progress("merging", 1.0)
             final_result_path = merged_output_path
@@ -521,6 +548,21 @@ class SubtitleCLI:
             return 1
 
     def _handle_watch_command(self, args: argparse.Namespace) -> int:
+        backend = getattr(args, "backend", "whisper.cpp")
+        preset = getattr(args, "preset", None)
+        if backend == "whisper.cpp":
+            valid, error = validate_model_name(args.model)
+            if not valid:
+                self.observer.on_error(error or "Invalid model")
+                return 1
+        valid, error = validate_output_format(args.format)
+        if not valid:
+            self.observer.on_error(error or "Invalid format")
+            return 1
+        if preset and preset.lower() not in PRESETS:
+            self.observer.on_error(f"Unknown preset: {preset}. Available: {', '.join(sorted(PRESETS))}")
+            return 1
+
         try:
             watcher = FolderWatcher(
                 input_dir=args.input_dir,
@@ -603,6 +645,10 @@ class SubtitleCLI:
         valid, error = validate_output_format(output_format)
         if not valid:
             self.observer.on_error(error or "Invalid format")
+            return 1
+
+        if preset and preset.lower() not in PRESETS:
+            self.observer.on_error(f"Unknown preset: {preset}. Available: {', '.join(sorted(PRESETS))}")
             return 1
 
         processor = BatchProcessor(

@@ -1,6 +1,6 @@
-"""Subtitle Generator v4.0.0 — industry-standard AI subtitle toolkit."""
+"""Subtitle Generator — industry-standard AI subtitle toolkit."""
 
-__version__ = "4.1.1"
+__version__ = "4.1.2"
 
 from .core import (
     BatchProcessor,

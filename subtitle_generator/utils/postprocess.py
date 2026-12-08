@@ -332,16 +332,18 @@ def shift_subtitle_file(
     if not os.path.isfile(input_path):
         raise FileNotFoundError(f"Subtitle file not found: {input_path}")
     ext = os.path.splitext(input_path)[1].lstrip(".").lower()
-    formatter = SubtitleFormatterFactory.create(ext)
+    src_formatter = SubtitleFormatterFactory.create(ext)
     with open(input_path, "r", encoding="utf-8") as f:
-        segments = formatter.parse(f.read())
+        segments = src_formatter.parse(f.read())
     shifted = shift_segments(segments, offset_ms)
     dest = output_path or input_path
+    dst_ext = os.path.splitext(dest)[1].lstrip(".").lower() or ext
+    dst_formatter = SubtitleFormatterFactory.create(dst_ext) if dst_ext != ext else src_formatter
     out_dir = os.path.dirname(os.path.abspath(dest))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
     with open(dest, "w", encoding="utf-8") as f:
-        f.write(formatter.format(shifted))
+        f.write(dst_formatter.format(shifted))
     return dest
 
 
